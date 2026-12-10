@@ -53,7 +53,7 @@ test_that("map_to_df: all four shapes of the export", {
   # object of scalars -> column `value`
   scal <- env$map_to_df(list(`0` = "u0", `1` = "u1"), "index")
   expect_identical(scal$value, c("u0", "u1"))
-  # plain array of scalars -> keyed by position, 0-based like Python's enumerate()
+  # plain array of scalars -> keyed by position, 0-based
   pos <- env$map_to_df(list("t0", "t1", "t2"), "tag_id")
   expect_identical(pos$tag_id, 0:2)
   expect_identical(pos$value, c("t0", "t1", "t2"))

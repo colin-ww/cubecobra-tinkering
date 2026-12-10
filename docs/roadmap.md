@@ -6,9 +6,9 @@
 > transcript), a "what the chat decided" section here, and reconcile the two.
 
 **TL;DR**
-- Direction: **Python -> R.** The converter is ported (#7) and checked against the Python one. Python
-  stays until the parallel run has been green a few times.
-- Done (open PRs): converter fixed in Python (#4, the reference); R port + parallel parity run (#7).
+- Direction: **Python -> R, done.** The converter is ported (#7), checked against the Python one on two
+  exports, and the Python side is deleted (git history keeps it).
+- Done: converter fixed in Python (#4, the reference); R port + parallel parity run (#7); Python retired.
 - Missing: the two reports (overlap, dupes). Blocked on three answers from you: what "uniques" means,
   what counts as "the same card", which boards count (decisions 1-3 below).
 - Also missing: the real `llm-convo.json`.
@@ -36,22 +36,23 @@ flowchart TB
     R --> D["delivery: job summary, issue, push"]
 ```
 
-## Python -> R: retiring the Python side
-1. Merge #4 (the Python fix, the reference) and #7 (R port + parallel run).
-2. Dispatch `cubecobra-sync-r.yml` a few times, one of them after CubeCobra's next export (due about
-   now). `compare` must be green each time.
-3. Then delete `convert_to_parquet.py`, `cubecobra-sync.yml`, the `py` and `compare` jobs,
-   `compare_parquet.R` and the Python lines in `.gitignore`.
-4. Then fix the two mislabelled key columns once, in R only: `metadatadict` -> `oracle_id`,
-   `oracleTagDict` -> `card_index`.
+## Python -> R: done
+Timeline: #4 and #7 were merged on 2026-12-10. The parallel workflow had been green on the July export
+(twice, in #7) and was green on the 2026-11-10 export (once on a Dependabot PR, once on `main`). Then the
+Python script, its workflow, the `py` and `compare` jobs, `compare_parquet.R` and the Python lines in
+`.gitignore` were deleted. All of it is in commit `3793e71`.
 
-"Identical" means identical **values**, not types: R keeps ints that pandas turned into doubles
-(`mtgo_id`, `tcgplayer_id`, `firstPrintYear`) and uses `string`, not `large_string`. Say so if you want
-identical types instead; it is a few casts.
+**Still open:** fix the two mislabelled key columns once: `metadatadict` -> `oracle_id`,
+`oracleTagDict` -> `card_index`.
+
+"Identical" meant identical **values**, not types: R keeps ints that pandas turned into doubles
+(`mtgo_id`, `tcgplayer_id`, `firstPrintYear`) and uses `string`, not `large_string`. The R types are now
+the types of record.
 
 **What the port showed** (full export):
-- Same data: 7 of 7 files identical, checked by `compare_parquet.R` locally **and in the first green
-  parallel run on GitHub** (and the checker catches six kinds of deliberate corruption).
+- Same data: 7 of 7 files identical, checked by `compare_parquet.R` locally, in the first green
+  parallel run on GitHub **and again on the 2026-11-10 export** (the checker catches six kinds of
+  deliberate corruption).
 - Speed of the conversion step: on a GitHub runner R takes 66 s, Python 22 s (R: `cubes` 9.5 s,
   `carddict` 34 s, `metadatadict` 20 s). In my slower sandbox: 147 s vs 76 s. R is slower on the
   nested files; for a quarterly job that doesn't matter. Peak RAM on `cubes.json` (sandbox): 2.7 GB
@@ -62,9 +63,10 @@ identical types instead; it is a few casts.
 - `jsonlite` is unusable here (190 s and 10.8 GB on `cubes.json`); RcppSimdJson does it in 7.5 s and 2.6 GB.
 
 ## Facts that shape the design (checked, not assumed)
-- **Export cadence = ~90 days.** CubeCobra's monitor re-runs the export when the last successful one is
-  older than 90 days. Last one: 2026-07-20, so the next is due about now. The `cards/*` files are older
-  (2026-05-20). A quarterly cron fits; polling weekly and skipping unchanged files fits better.
+- **Export cadence = at least 90 days.** CubeCobra's monitor re-runs the export when the last successful
+  one is older than 90 days. Seen: 2026-07-20, then 2026-11-10 (113 days later, so 90 is a floor, not a
+  schedule). The `cards/*` files are older (2026-05-20). A quarterly cron fits; polling weekly and
+  skipping unchanged files fits better.
 - **`cubes.json` = public cubes, mainboard only.** No maybeboard, no unlisted or private cubes. It
   cannot feed the dupes report (needs maybeboard), so the personal track must use the API.
 - **Card numbers are positions, not ids.** Each card in `cubes.json` is an index into
@@ -81,7 +83,7 @@ identical types instead; it is a few casts.
 - **Upstream quirks we already hit:** one leaked Mongo ObjectID in `following` (fixed in #4 and #7); the
   export code does `index || -1`, which also turns index 0 into -1.
 - **Cost:** global track 750 MB JSON -> 235 MB Parquet (201 MB zipped artifact). The Python workflow
-  takes 77 s end to end on a runner.
+  took 77 s end to end on a runner; the R one takes about 3 min (R setup included).
 
 ## Decisions to make
 The first three block the reports, the fourth blocks delivery; the rest can wait. My lean in *italics*.
@@ -113,7 +115,7 @@ The first three block the reports, the fourth blocks delivery; the rest can wait
 9. **Private cubes.** The API can't see them. *Make them unlisted: still fetchable by id, just not listed.*
 
 ## Suggested order
-1. Retire Python as above (merge #4 and #7, a few green parallel runs, delete).
+1. ~~Retire Python~~ Done (above).
 2. Answer decisions 1-4 (1-3 first).
 3. One PR: fetch my cubes from the API into two tables, `my_cubes` and `my_cubes_cards` (one row per
    card per board, `card_key` = oracle id). `httr2` has throttling, retries and parallel requests built in.
@@ -127,7 +129,7 @@ The first three block the reports, the fourth blocks delivery; the rest can wait
   activity** in public repos. Either keep committing, or add a keep-alive.
 - 3 runs a week is noisy if nothing changed. *Report only when there is something to act on.*
 - The API shape can change. Keep a recorded real response as a test fixture.
-- Once Python is gone nothing compares R to a reference. A new arrow release can change typing
+- Python is gone, so nothing compares R to a reference any more. A new arrow release can change typing
   behaviour: keep the testthat fixtures, and consider committing the expected schema (names + types)
   as a snapshot test.
 

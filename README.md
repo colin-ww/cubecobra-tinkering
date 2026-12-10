@@ -1,18 +1,18 @@
 # cubecobra-tinkering
 
-CubeCobra's public JSON export -> Parquet, moving from Python to R.
+CubeCobra's public JSON export -> Parquet, in R.
 
-| | script | workflow |
-|---|---|---|
-| Python (reference, stays until R is checked) | `scripts/convert_to_parquet.py` | `cubecobra-sync.yml` |
-| R port | `scripts/convert_to_parquet.R` | `cubecobra-sync-r.yml` |
+| | |
+|---|---|
+| script | `scripts/convert_to_parquet.R` |
+| workflow | `cubecobra-sync.yml` (manual, and on PRs that touch the script, the tests or the dependencies) |
 
-`cubecobra-sync-r.yml` runs both on the same export, in parallel, then `scripts/compare_parquet.R`
-checks that they wrote the same data (job summary shows the result). Once that is green a few
-times: delete the Python script, `cubecobra-sync.yml`, the `py` and `compare` jobs, and
-`compare_parquet.R`.
+The script was ported from Python and the Python version is gone. Before it was deleted both ran on the
+same export in parallel on GitHub and a checker confirmed they wrote the same data (7 of 7 files: same
+rows, columns and values; on the July and on the November 2026 export). The last Python version, the
+checker and the parallel workflow are in git history: `git show 3793e71:scripts/convert_to_parquet.py`.
 
-Run the R version locally (`raw/` and `processed/` are git-ignored):
+Run it locally (`raw/` and `processed/` are git-ignored):
 ```sh
 scripts/download_raw.sh                      # ~780 MB into raw/
 Rscript scripts/convert_to_parquet.R         # -> processed/*.parquet

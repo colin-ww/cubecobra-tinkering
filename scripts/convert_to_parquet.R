@@ -1,6 +1,7 @@
 #!/usr/bin/env Rscript
 # Convert CubeCobra's public JSON export to Parquet.
-# R port of convert_to_parquet.py: same inputs, same outputs, same column names.
+# Ported from Python (pandas + pyarrow); both wrote the same data when they ran side by side.
+# The Python version is in git history: `git show 3793e71:scripts/convert_to_parquet.py`.
 #
 # Three JSON shapes show up in this dataset:
 #   - array-of-objects   (cubes.json)                -> straight to a data frame
@@ -9,8 +10,9 @@
 #   - array-of-scalars   (oracleTagNames)            -> keyed by position
 #
 # RcppSimdJson parses (jsonlite needs ~190 s and 11 GB for cubes.json, simdjson ~8 s and 3 GB).
-# pandas + pyarrow typed the nested columns for us; here `as_col()` types them from the
-# parsed JSON: object -> data frame (arrow struct), array -> list column, scalar -> plain vector.
+# arrow in R wants every column typed up front (pandas + pyarrow did that implicitly), so
+# `as_col()` types them from the parsed JSON: object -> data frame (arrow struct), array -> list
+# column, scalar -> plain vector.
 
 suppressPackageStartupMessages({
   library(arrow)
@@ -39,7 +41,7 @@ oid_to_hex <- function(x) {
 }
 
 # Parsed JSON values, one per row (NULL = null or missing) -> a column arrow can type.
-# Like the Python version, the first non-empty value decides the shape.
+# The first non-empty value decides the shape.
 as_col <- function(cells) {
   big <- which(lengths(cells) > 1) # only these can hold an ObjectID
   cells[big] <- lapply(cells[big], oid_to_hex)
@@ -88,7 +90,7 @@ load_json <- function(name, is_array) {
 }
 
 map_to_df <- function(data, key_name = "key") {
-  # {key: value} -> one row per key. A plain array is keyed by position, like Python's enumerate().
+  # {key: value} -> one row per key. A plain array is keyed by position, from 0.
   keys <- names(data) %||% (seq_along(data) - 1L)
   values <- as_col(unname(data))
   # Handles three shapes of `value`:
@@ -125,8 +127,8 @@ convert <- function(name, out_name, key_name = "key", is_array = FALSE) {
 
 if (sys.nframe() == 0) { # run as a script, not when source()d (e.g. by tests)
   dir.create(OUT, showWarnings = FALSE)
-  # Key names are the Python script's, on purpose (parity check). Two are off: metadatadict's keys
-  # are oracle ids and oracleTagDict's are card indices. Fix them in both scripts or after Python is gone.
+  # Key names are inherited from the Python script. Two are off: metadatadict's keys are oracle ids
+  # and oracleTagDict's are card indices. Fix them when a consumer needs them.
   tibble::tribble(
     ~name,                       ~out_name,                        ~key_name,   ~is_array,
     "cubes.json",                "cubes.parquet",                  "key",       TRUE,
