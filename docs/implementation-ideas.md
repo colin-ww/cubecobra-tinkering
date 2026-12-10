@@ -9,7 +9,6 @@ DESCRIPTION              R dependencies (not a package; pak and setup-r-dependen
 config/cubes.yml         which cubes to snapshot (to build; YAML allows comments, CSV doesn't)
 scripts/                 one script per job, run with Rscript
   convert_to_parquet.R   global export -> Parquet
-  compare_parquet.R      parity check, temporary (deleted with the Python side)
   download_raw.sh
   fetch_cubes.R          next: my cubes -> Parquet
   report_*.R             next: dupes, overlap
@@ -23,7 +22,7 @@ Stay as scripts. When a third script needs shared code (API client, `card_key`),
 ## 2. Order of work (one PR each)
 | # | PR | done when |
 |---|---|---|
-| M0 | merge #4 and #7; parallel runs green; delete the Python side | `compare` green 3 times, once after the next export |
+| M0 | merge #4 and #7; parallel runs green; delete the Python side (**done**) | `compare` green 3 times, once after the next export: it was, 4 times (2 on the July export, 2 on the November one) |
 | M1 | fetch my cubes (httr2) into `my_cubes` and `my_cubes_cards` | live run on 2 public cubes; mainboard rows == the cube's `cardCount` |
 | M2 | reports as pure functions + a Markdown renderer | each README rule has a test on a hand-made example |
 | M3 | delivery (D4): job summary, issue with @mention, maybe ntfy; only when there are findings | a deliberately dirty cube produces a notification |
@@ -90,9 +89,11 @@ The "uniques, across all >1 copy" rule is the same `count(card_key) |> filter(n 
 and boards instead of one. Which of the two it is depends on D1.
 
 ## 6. Workflow notes
-- `cubecobra-sync-r.yml` (#7) uses `r-lib/actions/setup-r` and `setup-r-dependencies` (reads
-  `DESCRIPTION`, installs Posit Package Manager binaries, caches the library). Inline R steps use
-  `shell: Rscript {0}`. The Python workflow is reused as a job with `workflow_call` (one line in it).
+- `cubecobra-sync.yml` uses `r-lib/actions/setup-r` and `setup-r-dependencies` (reads `DESCRIPTION`,
+  installs Posit Package Manager binaries, caches the library). Inline R steps use `shell: Rscript {0}`.
+- A/B pattern for the next time two implementations must agree: the parallel run's workflow is in
+  history (`git show 3793e71:.github/workflows/cubecobra-sync-r.yml`). It reused the old workflow as a
+  job with `workflow_call`, uploaded each result as its own artifact and diffed them in a last job.
 - **Time zone:** cron is UTC. 22:00 UTC (Mon/Wed) and 14:00 UTC (Sat) are 16:00 and 08:00 at UTC-6.
   tzdata 2026c has Alberta staying on UTC-6 from 2026-11-01, so they stay right all year. If clocks did
   keep changing, schedule both UTC hours and gate on `TZ=America/Edmonton date +%u%H` printing `116`,
@@ -105,10 +106,10 @@ and boards instead of one. Which of the two it is depends on D1.
 - The 60-day auto-disable of scheduled workflows: check the Actions tab after ~50 days of quiet.
 
 ## 7. Data-quality checks
-- Have: source rows == Parquet rows (both converters print `[OK]`); the parity checker, which is a
-  template for the next point.
-- After Python is gone: commit the expected schema (column names and types per file) and fail if it
-  changes. That is what the parity run gives you today for free.
+- Have: source rows == Parquet rows (the converter prints `[OK]`).
+- Next: commit the expected schema (column names and types per file) and fail if it changes. The parity
+  run gave that for free while Python was around; its checker, `scripts/compare_parquet.R`, is in
+  history (`git show 3793e71:scripts/compare_parquet.R`) and is a template.
 - Add: no null `card_key` or `name`; `board` in the known set; count of `-1` card slots in the global
   track (0.08% today) so a jump is noticed.
 - **Canary:** record a real `cubejson` response as a fixture, and run a weekly workflow that fetches one
