@@ -1,0 +1,153 @@
+# STATUS: cubecobra-tinkering (living doc, Claude-owned)
+
+**Sections:** [⭐ Next](#next) · [1 Goals, in your words](#s1) · [2 Where it stands](#s2) · [3 Avenues](#s3) · [4 Plan + decisions](#s4) · [5 To-do](#s5) ([need](#s5-need), [should](#s5-should), [nice](#s5-nice)) · [6 Questions for you](#s6) · [7 Your MTG repos + chats](#s7) · [8 How this doc works](#s8) · [Log](#log)
+
+- **Synced:** `0-claude` = `origin/main` @ `32c8cbc` (Dec 10) + `.claude/`.
+- **Sizes:** S = < ½ day · M = ½–2 days · L = > 2 days.
+- How the data works → [`data-overview.md`](data-overview.md). Rules + how to run → [`CLAUDE.md`](CLAUDE.md). Detail → [`ideas.md`](ideas.md).
+
+
+## <a name="next"></a>⭐ Next (Dec 11)
+
+1. **Merge [PR #13](https://github.com/colin-ww/cubecobra-tinkering/pull/13)**: README = what it makes, sources, status; chats in `docs/chats/`. S.
+2. **Pick the first build** ([§3](#s3)). My rec: **A1, card hub + self-updating status**: Scryfall merged with CubeCobra into one card table (`oid2`, `pop`, legality, rarity, first printed), each run rewrites the README status table (last run, counts, vintage coverage), weekly schedule. M.
+3. Then **A2, popularity + top cards**: cheap, fun, and every later step needs `pop`. S.
+4. **Answer Q1–Q3** ([§6](#s6)) whenever you want the "my cubes" reports (A7). Nothing else waits on them.
+
+
+## <a name="s1"></a>1. Goals, in your words
+
+Quotes, oldest first. Sources: the README notes, the chats in `docs/chats/` (main), your Dec 10 message.
+
+- **Jul 2025** (README): overlap between (my) cubes: "Card name in a cube but not in 'uniques'"; dupes: "in both mb/main, or >1 copy mb"; "uniques addt rule: across all >1 copy"; weekly reports Mon 4p, Wed 4p, Sat 8a (MT).
+- **Jun 2, 2026** (card ranking): "Want develop data driven way shortlist cards to review for inclusion in mtg cube. Baseline input x is pct of cubes on cube cobra each card is in." Factors (rarity, first printed < 2000, EDHREC rank, price, word count, ...) adjust it. "Shortlist maybe want 1-2k? Many will excl bc already reviewed, in cube or maybe board". Compare with "my current curated cube shortlist 1000".
+- **Jun 29 – Jul 1** (cube overlap): a summary score for the overlap of 2 cubes; "match on less common card worth more than popular one"; lands left out ("lands is another dimension of cube design"); your duplicates count ×1.5; your cubes share 5–20 % and have 280–450 cards.
+- **Sep 3–4** (S3 → Parquet, the chat behind the old `llm-convo.json`): "Basically want most card data, except not IMG illus or combo or non eng. For export/ just want cubes.json"; "I like oid2... Use that not any other id in processed data"; a few runs a year is enough. Then the wish list (Sep 4):
+  - every pair of cubes: weighted Jaccard of their unique cards, `wgt = 1 + 5 * exp(-0.3 * pct.cubes)`; save that table
+  - per cube: n cards, n unique, % pauper legal, % peasant legal, % commander-ish cards, 10/25/50/75/90th percentiles of `pct.cubes`, of year first printed and of weighted Jaccard vs the other cubes
+  - per user with 1+ cube: n cubes, n with 0 followers, cubes by number of followers, percentiles of size, followers and median `pct.cubes`: "Trying to find weird patterns, ppl spamming or using cc for other things, to cut from future analysis. Eg maybe only going to use cubes w 1+ followers"
+  - exclusions (e.g. cube size outside 150–1000) as a table, "like clinical trial"; "var names maybe pop= pct.cubes"
+- **Dec 10** (your message): "Maybe want general and useful mtg data bulk first, then do stuff with it?" · "Gonna grab bulk scryfall and cobra data and merge?" · "Top cube cards, overlap between cubes/boards? Dupes?" · "Cube card recommender for me? I can swipe cards say no yes like tinder???" · "place I could ask Claude to run mtg tinkering queries for me? Or maybe build my own little search or filter tool?? And or enhance data add cols I wanted to?? Like meta % of each card per yr in legacy???" · "Focus this repo is on data not search I think, nor cube cobra contribute to/pr work". In the README you want "when last ran and runs are working and how many cards identified and got all vintage legal or vint restricted cards", plus the sources and high-level stuff; how it runs is for Claude.
+- **Claude's memory of you** (Oct 2026): "building a suite of data-driven tools to support cube curation and comparison ... Success looks like actionable ranked shortlists, meaningful similarity metrics between cubes, and eventually shareable web tools for the broader MTG community".
+
+**My one-line reading:** a personal MTG data hub (CubeCobra + Scryfall, refreshed on its own) that answers cube questions: what's popular, how cubes compare, what to try in my cube. Tools on top come later.
+
+
+## <a name="s2"></a>2. Where it stands (Dec 11)
+
+**Done**
+- CubeCobra export → 7 Parquet tables in R, GitHub Actions, green on Dec 10: 234,998 cubes, 39,290 cards in the export's card list. Ported from Python and checked identical on 2 exports (#4, #7, #12).
+- Vintage coverage checked by hand against Scryfall (Dec 10): 32,495 of 32,504 legal + restricted cards are in the export's card list, but only 30,918 have CubeCobra card details (CubeCobra's `cards/*` are from May). Script: `.claude/scripts/coverage.R`.
+- Repo reorg: this branch, PR #13, mtg-search #9 (chats for it), fork--cubecobra #12 (gist).
+
+**Not done** (goal → gap)
+- Scryfall isn't in the pipeline: no merged card table, no `oid2`, no `pop`.
+- No analysis yet: top cards, overlap, cube stats, shortlist, my-cubes reports.
+- Runs only by hand; the README status is filled in by hand.
+
+
+## <a name="s3"></a>3. Avenues (ranked; my rec in bold)
+
+| # | What | Why (your words) | Size |
+|---|---|---|---|
+| **A1** | **Card hub:** Scryfall `oracle_cards` (+ first printed, from `default_cards`) merged with CubeCobra by oracle id. One row per card: `oid2`, name, type, colours, mana value, rarity, first printed, legalities (vintage, legacy, pauper, ...), price, `pop`, CubeCobra ELO and picks. Each run also rewrites the README status table; weekly schedule | "general and useful mtg data bulk first"; "got all vintage legal or vint restricted"; the base for everything below | M |
+| A2 | **Popularity + top cards:** `pop` per card from `cubes`; top N overall and by colour, type, year; what moved between exports | "Top cube cards"; feeds weights and shortlists | S |
+| A3 | **Cube stats + exclusion flow:** the Sep 4 per-cube and per-user tables; which cubes to drop (spam, size, 0 followers) | Sep 4 wish list | S–M |
+| A4 | **Cube similarity** (weighted Jaccard). All pairs of 235k cubes is ~2.8e10 pairs, so: *your cubes vs all* first (seconds), then top-k neighbours within the filtered set (sparse matrix product, in chunks) | Jun–Jul chats + Sep 4 | M |
+| A5 | **Shortlist / recommender:** `log(pop) + Σ log(factor)` (the Jun 2 model): ranked candidates not in your cube | Jun 2 | S–M |
+| A6 | **Swipe** (yes / no, Tinder-style): a phone page showing A5's cards one at a time; your swipes are saved, and Claude reads them and re-tunes the factors | Dec 10 | M |
+| A7 | **My cubes:** fetch them via CubeCobra's API (with maybeboard): overlap with "uniques", dupes, weekly | Jul 2025 README | M, waits on Q1–Q3 |
+| A8 | **Ask-Claude query room:** a session on `0-claude` downloads the latest artifact and answers questions with dplyr or DuckDB; useful answers saved in `.claude/queries/` | Dec 10 | S |
+| A9 | **Legacy meta %** per card per year: needs decklists (MTGO results, MTGTop8, ...). Check each source's terms first | Dec 10 | M–L, source TBD |
+| — | Search / filter tool | belongs in `mtg-search`; this repo can feed it data (A1) | — |
+| — | Static "card → `pop`" file published per run, for Sheets or web tools | Claude's memory of your goals | S, after A2 |
+
+From the Cowork chat (Oct 1): a cube-swap review (in/out ideas for your cube from recent sets) and a spoiler-season watch. Both are A5 with a "new cards only" filter.
+
+
+## <a name="s4"></a>4. Plan + decisions
+
+**Decided**
+- **D1** (Oct 18): R, not Python. Python retired Dec 10 (#12).
+- **D2**: Parquet out, as a GitHub artifact (90 days); no data in the repo.
+- **D3** (Sep 3): `oid2` = your own short integer card id (1 to ~40k) in processed data; `pop` = share of cubes that play a card.
+- **D4** (Dec 10): focus on data. Search → `mtg-search`; CubeCobra PRs → `fork--cubecobra`.
+- **D5** (Dec 10): `0-claude` + `.claude/`, as in `sc-nts-sample`. README = what, sources, status; `.claude/CLAUDE.md` = how.
+
+**Open** (my lean in italics)
+- **O1** first build ([§3](#s3)). *A1, then A2.*
+- **O2** schedule. *Weekly: Scryfall changes daily, CubeCobra every 3–4 months. Skip the CubeCobra conversion when its files haven't changed.*
+- **O3** status in the README. *Each scheduled run commits the table (needs `contents: write` on that job), like llm-history's chat table.*
+- **O4** `oid2` stays the same card across runs? *Either keep an append-only id file (~40k rows) or reuse CubeCobra's export index if that turns out to be append-only. Check before relying on it.*
+- **O5** what "uniques" means, card identity, which boards: Q1–Q3.
+- **O6** where reports go (job summary, issue, push to phone, Pages). *Job summary + issue first.*
+- **O7** history. *Store nothing yet: the API's `?date=` returns a cube as it was.*
+- **O8** licence: none yet. *Permissive, as in the ban-history chat.*
+- **O9** fix the two mislabelled keys (`metadatadict` → `oracle_id`, `oracleTagDict` → `card_index`). *Do it with A1.*
+
+
+## <a name="s5"></a>5. To-do
+
+### <a name="s5-need"></a>Need
+
+| # | What | Who | Size |
+|---|---|---|---|
+| N1 | Merge PR #13 | you | S |
+| N2 | Say go (or not) for A1 | you | S |
+| N3 | A1: card hub + self-updating status + weekly schedule | Claude | M |
+| N4 | Q1–Q3, before any my-cubes report | you | S |
+
+### <a name="s5-should"></a>Should
+- **S1** A2 popularity + top cards.
+- **S2** O9 key names; integer index columns (now strings: "0", "1", ...).
+- **S3** change detection (`Last-Modified` / `ETag`), so an unchanged export isn't converted again.
+- **S4** a licence file (O8).
+- **S5** convert `cards/indexToOracle.json` too, so `oracle_tag_dict` can be decoded.
+- **S6** archive or delete the empty `cubecobra-top-cubes` and `cubecobra-card-rank` ([§7](#s7)).
+
+### <a name="s5-nice"></a>Nice
+- A3–A9 ([§3](#s3)).
+- a schema snapshot test (names + types per table): nothing compares R to a reference any more.
+- `.lintr`, if lint noise starts to matter.
+
+
+## <a name="s6"></a>6. Questions for you
+
+1. **Q1 "uniques"** (Jul 2025 notes): a cube of yours called "uniques"? The cards you own one copy of? Your de-duplicated card list (the Jun 30 chat calls that "my unique col")?
+2. **Q2** "same card" = oracle id, any printing? *My lean: yes.*
+3. **Q3 boards:** overlap on mainboards only; dupes = mainboard vs maybeboard, plus >1 copy on the maybeboard?
+4. **Q4** your cube(s) on CubeCobra: ids or links? Needed for A4 (yours vs all), A5 and A7.
+5. **Q5** Legacy meta %: which source would you trust (MTGO results, MTGTop8, MTGGoldfish, ...)?
+6. **Q6** weekly runs, with a commit per run for the status table: OK?
+
+
+## <a name="s7"></a>7. Your MTG repos + chats (Dec 11)
+
+| repo | vis. | what | state |
+|---|---|---|---|
+| `cubecobra-tinkering` | public | this: MTG data hub | active |
+| `mtg-search` | private | Scryfall-like search tool (parser, data, UI) | 7 open PRs + issue #8 (Oct 16); its chat list: [#9](https://github.com/colin-ww/mtg-search/issues/9) |
+| `fork--cubecobra` | public | your CubeCobra fork, for upstream PRs | PRs #2, #3, #11 and issues #4–#10 open; gist: [#12](https://github.com/colin-ww/fork--cubecobra/issues/12) |
+| `mtg-ban-history` | public | banned/restricted history dataset (Aug 2026) | last push Sep 6 |
+| `mtg-house-rules` | public | house rules | not relevant here (you said) |
+| `mtg` | private | "cubes, links, misc." | README only (Sep 24) |
+| `cubecobra-top-cubes` | public | empty: title-only README | 1 commit (2025-07-17), no PRs, no Claude sessions |
+| `cubecobra-card-rank` | public | empty: title-only README | same |
+
+- `cubecobra-top-cubes` and `cubecobra-card-rank` match A2/A4 and A5 here. *Suggest: archive them and keep it all in this repo.*
+- No "cube differ" repo exists. The closest thing is A4 here (and CubeCobra's own cube compare page).
+- Gist: you have one (probably CubeCobra fork notes). This session can't list gists, so fork--cubecobra #12 asks you for the link.
+- Chats: the 9 about this repo are in `docs/chats/` (main), with links to the MTG ones that came up but aren't about it. mtg-search's list is its issue #9.
+
+
+## <a name="s8"></a>8. How this doc works
+
+- Claude owns it, on `0-claude` only. Update at the end of each session: tick items, add new ones, one log line.
+- Your words go in §1 as quotes with a date; don't paraphrase them away.
+- Numbers (rows, sizes, dates) come from a run or a script, with their date.
+
+
+## <a name="log"></a>Log
+
+- **2026-12-11** · [session](https://claude.ai/code/session_01SGKVomhw6Mi82eknXejwQg) · Reorg: README for outputs, sources and status (PR #13); 9 chats copied to `docs/chats/`; `0-claude` + `.claude/` created (roadmap → STATUS + data-overview, implementation ideas → ideas); vintage coverage checked against Scryfall (`scripts/coverage.R`); MTG repos surveyed; issues mtg-search #9 (chats) and fork--cubecobra #12 (gist).
+- **2026-10-18 → 12-10** · same session · Python crash fixed (#4); R port + parallel parity runs (#7); docs (#6); Python retired (#12). Parity: 7 of 7 tables identical on the Jul and Nov exports.
