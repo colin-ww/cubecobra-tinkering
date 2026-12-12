@@ -2,14 +2,14 @@
 
 **Sections:** [⭐ Next](#next) · [1 Goals, in your words](#s1) · [2 Where it stands](#s2) · [3 Avenues](#s3) · [4 Plan + decisions](#s4) · [5 To-do](#s5) ([need](#s5-need), [should](#s5-should), [nice](#s5-nice)) · [6 Questions for you](#s6) · [7 Your MTG repos + chats](#s7) · [8 How this doc works](#s8) · [Log](#log)
 
-- **Synced:** `0-claude` = `origin/main` @ `32c8cbc` (Dec 10) + `.claude/`.
+- **Synced:** `0-claude` = `origin/main` @ `cdece3a` (Dec 12) + `.claude/`.
 - **Sizes:** S = < ½ day · M = ½–2 days · L = > 2 days.
 - How the data works → [`data-overview.md`](data-overview.md). Rules + how to run → [`CLAUDE.md`](CLAUDE.md). Detail → [`ideas.md`](ideas.md).
 
 
-## <a name="next"></a>⭐ Next (Dec 11)
+## <a name="next"></a>⭐ Next (Dec 12)
 
-1. **Merge [PR #13](https://github.com/colin-ww/cubecobra-tinkering/pull/13)**: README = what it makes, sources, status; chats in `docs/chats/`. S.
+1. ✅ [PR #13](https://github.com/colin-ww/cubecobra-tinkering/pull/13) merged Dec 12: README = what it makes, sources, status; chats in `docs/chats/`.
 2. **Pick the first build** ([§3](#s3)). My rec: **A1, card hub + self-updating status**: Scryfall merged with CubeCobra into one card table (`oid2`, `pop`, legality, rarity, first printed), each run rewrites the README status table (last run, counts, vintage coverage), weekly schedule. M.
 3. Then **A2, popularity + top cards**: cheap, fun, and every later step needs `pop`. S.
 4. **Answer Q1–Q3** ([§6](#s6)) whenever you want the "my cubes" reports (A7). Nothing else waits on them.
@@ -92,7 +92,7 @@ From the Cowork chat (Oct 1): a cube-swap review (in/out ideas for your cube fro
 
 | # | What | Who | Size |
 |---|---|---|---|
-| N1 | Merge PR #13 | you | S |
+| N1 | ✅ Merge PR #13 (Dec 12) | you | S |
 | N2 | Say go (or not) for A1 | you | S |
 | N3 | A1: card hub + self-updating status + weekly schedule | Claude | M |
 | N4 | Q1–Q3, before any my-cubes report | you | S |
@@ -149,6 +149,6 @@ From the Cowork chat (Oct 1): a cube-swap review (in/out ideas for your cube fro
 
 ## <a name="log"></a>Log
 
-- **2026-12-12** · same session · PR #13: you asked card list vs card details, and whether the 1,586 are post-May 20 (yes, all of them). Answered on the PR; the README now says "known to the cube export" vs "CubeCobra card info" (0056824).
+- **2026-12-12** · same session · PR #13: you asked card list vs card details, and whether the 1,586 are post-May 20 (yes, all of them). Answered on the PR; the README now says "known to the cube export" vs "CubeCobra card info" (0056824). You merged it the same day (`cdece3a`); `0-claude` synced.
 - **2026-12-11** · [session](https://claude.ai/code/session_01SGKVomhw6Mi82eknXejwQg) · Reorg: README for outputs, sources and status (PR #13); 9 chats copied to `docs/chats/`; `0-claude` + `.claude/` created (roadmap → STATUS + data-overview, implementation ideas → ideas); vintage coverage checked against Scryfall (`scripts/coverage.R`); MTG repos surveyed; issues mtg-search #9 (chats) and fork--cubecobra #12 (gist).
 - **2026-10-18 → 12-10** · same session · Python crash fixed (#4); R port + parallel parity runs (#7); docs (#6); Python retired (#12). Parity: 7 of 7 tables identical on the Jul and Nov exports.
