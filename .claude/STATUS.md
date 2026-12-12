@@ -149,5 +149,6 @@ From the Cowork chat (Oct 1): a cube-swap review (in/out ideas for your cube fro
 
 ## <a name="log"></a>Log
 
+- **2026-12-12** · same session · PR #13: you asked card list vs card details, and whether the 1,586 are post-May 20 (yes, all of them). Answered on the PR; the README now says "known to the cube export" vs "CubeCobra card info" (0056824).
 - **2026-12-11** · [session](https://claude.ai/code/session_01SGKVomhw6Mi82eknXejwQg) · Reorg: README for outputs, sources and status (PR #13); 9 chats copied to `docs/chats/`; `0-claude` + `.claude/` created (roadmap → STATUS + data-overview, implementation ideas → ideas); vintage coverage checked against Scryfall (`scripts/coverage.R`); MTG repos surveyed; issues mtg-search #9 (chats) and fork--cubecobra #12 (gist).
 - **2026-10-18 → 12-10** · same session · Python crash fixed (#4); R port + parallel parity runs (#7); docs (#6); Python retired (#12). Parity: 7 of 7 tables identical on the Jul and Nov exports.

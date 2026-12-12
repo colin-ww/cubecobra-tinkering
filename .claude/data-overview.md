@@ -84,7 +84,7 @@ Vintage legal + restricted cards on Scryfall (2026-12-10) vs CubeCobra's data
 | CubeCobra export's card list (2026-11-10) | 39,290 |
 | CubeCobra card details (`cards/*`, 2026-05-20) | 37,474 |
 | vintage legal + restricted **in the export's card list** | **32,495 of 32,504**: the 9 missing are Secret Lair cards from 2026-11-30 |
-| vintage legal + restricted **with card details** | 30,918 of 32,504: the 1,586 missing came out after May 2026 (Jun 628, Aug 198, Oct 283, Nov 475, ...), incl. 1 restricted card (The Fantasticar, `msc`) |
+| vintage legal + restricted **with card details** | 30,918 of 32,504: the 1,586 missing all came out after the card files' 2026-05-20 update (2026-06-26 to Jan 2027 previews; Jun 628, Aug 198, Oct 283, Nov 475, ...), incl. 1 restricted card (The Fantasticar, `msc`). 1,577 of them are in the export's card list |
 
 So for "all cards", the export's card list is nearly complete, but card details should come from Scryfall,
 not from CubeCobra's `cards/*`.
