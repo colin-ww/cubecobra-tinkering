@@ -11,10 +11,10 @@ cubes?" or "how much do two cubes overlap?".
 | | as of 2026-12-10 |
 |---|---|
 | Last run | 2026-12-10, green ([run](https://github.com/colin-ww/cubecobra-tinkering/actions/runs/48663153128)). Runs by hand for now, no schedule yet |
-| CubeCobra data | cube export of 2026-11-10; card details of 2026-05-20 |
+| CubeCobra data | cube export of 2026-11-10; card info of 2026-05-20 (not updated since) |
 | Cubes | 234,998 public cubes |
-| Cards | 39,290 in the export's card list; 37,474 with CubeCobra card details (115,308 printings) |
-| All vintage legal + restricted cards? | Scryfall lists 32,504 today. **32,495** are in the export's card list: the 9 missing are Secret Lair cards from 2026-11-30, after the export. Only 30,918 have CubeCobra card details: the 1,586 without came out after May 2026 (1 restricted: The Fantasticar) |
+| Cards | 39,290 known to the cube export (just ids, so cubes can list them); 37,474 with CubeCobra card info (name, type, prices, stats; 115,308 printings) |
+| All vintage legal + restricted cards? | Scryfall lists 32,504 today. **32,495** are known to the cube export: the 9 missing are Secret Lair cards from 2026-11-30, after the export. Only 30,918 have CubeCobra card info: the other 1,586 all came out after 2026-05-20 (2026-06-26 to Jan 2027 previews; 1 restricted: The Fantasticar). Scryfall has info for all of them |
 
 Filled in by hand for now. The plan is for each run to update this table itself.
 
