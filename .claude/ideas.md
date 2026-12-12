@@ -145,12 +145,13 @@ The "uniques: across all >1 copy" rule is `count(card_key) |> filter(n > 1)` ove
 
 - `cubecobra-sync.yml` uses `r-lib/actions/setup-r` and `setup-r-dependencies` (reads `DESCRIPTION`,
   installs Posit Package Manager binaries, caches the library). Inline R steps use `shell: Rscript {0}`.
-- **Status commit (A1):** a last step on `schedule` / `workflow_dispatch` runs on `main` only:
-  `Rscript scripts/status.R`, then commit README if it changed and push, with `permissions: contents: write`
-  on that job only. A green run also keeps the 60-day scheduled-workflow auto-disable away (public repos).
-- **Change detection:** `curl -sI` each file, compare `ETag` / `Last-Modified` with the last run's (in
-  `actions/cache` or the status file); skip the CubeCobra conversion when nothing changed.
-- `concurrency:` group, so a slow run can't overlap the next.
+- **Status commit (A1, built in PR #14):** the build job writes README + `ids/oid2.csv` into an artifact;
+  a second job (`needs`, main only, not on PRs, `permissions: contents: write`) checks out, downloads it,
+  commits if changed and pushes. GITHUB_TOKEN pushes trigger no workflows, so no loops. The commit is
+  repo activity, which keeps the 60-day scheduled-workflow auto-disable away (public repos).
+- **Change detection:** dropped (D7): monthly runs are cheap. If ever: `curl -sI` each file, compare
+  `ETag` / `Last-Modified` with the last run's; `curl -R` already keeps `Last-Modified` as the file date.
+- `concurrency:` group, so a slow run can't overlap the next (in since PR #14).
 - Fail loudly: `if-no-files-found: error` on uploads; `set -euo pipefail` in shell scripts.
 - A/B pattern, for the next time two implementations must agree: the parallel run's workflow is in history
   (`git show 3793e71:.github/workflows/cubecobra-sync-r.yml`). It reused the old workflow as a job with
@@ -196,7 +197,15 @@ The "uniques: across all >1 copy" rule is `count(card_key) |> filter(n > 1)` ove
 - `if (sys.nframe() == 0) main()` lets a script be `source()`d by tests without running it.
 - `jsonlite::fromJSON()` is fine for small files and unusable for the 490 MB one.
 - DuckDB's JSON schema inference: a key that never appears (e.g. `card_faces[].oracle_id` in
-  `oracle_cards`) can't be selected, even with `sample_size = -1`.
+  `oracle_cards`) can't be selected, even with `sample_size = -1`. Fix: `read_json(columns = {...})`.
+- **DuckDB 2.0** (R package 2.0.1, Dec 2026): the arrow lambda `x -> ...` is an error now; write
+  `lambda x: ...`. `card_faces.mana_cost` on a list of structs fails: `list_transform(card_faces, lambda
+  f: f.mana_cost)`; `card_faces[1].power` is fine (1-based).
+- R's duckdb doesn't bundle the JSON extension: the first `read_json` downloads it from
+  extensions.duckdb.org into `~/.duckdb` (fine on runners). Each new driver prints a note about
+  `~/.duckdb`: `suppressMessages(duckdb::duckdb())`.
+- duckdb → R: STRUCT = data-frame column, LIST = list column, UUID = character, BIGINT = double
+  (`count(*)` too: cast with `::integer` when an int is wanted), DATE = Date.
 
 
 ## <a name="s10"></a>10. Links

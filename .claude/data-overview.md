@@ -26,14 +26,17 @@ otherwise. Every number has its date. Checked against the data or CubeCobra's so
   `export/indexToOracleMap.json`; -1 = unknown or custom card (~0.08 % of slots). The export code does
   `index || -1`, which also turns index 0 into -1. `cards/*` use another list, `cards/indexToOracle.json`,
   built months earlier: it diverges from index 55. **Never mix the two index spaces.** The workflow's
-  "MISMATCH" line is this.
+  "MISMATCH" line is this. Index 0 is `custom-card` and 1 is `voucher` (not cards), so `|| -1` loses nothing.
+- **Cubes, 2026-11-10 export:** 234,998 public; 15,458 empty; median 320 cards (10/25/75/90 %: 1, 71, 450,
+  565); 150,711 with 150–1,000 cards; only 22,314 with ≥ 1 follower; both = 20,714 ("core", the `pop`
+  base). 73.7M card slots in all.
 - **Mislabelled keys** (inherited from the Python script): `metadatadict`'s key column `id` holds oracle
   ids; `oracleTagDict`'s key column `oracle_id` holds card indices (into `cards/indexToOracle.json`), and
   its values are tag indices into `oracleTagNames`.
 - **Quirks we hit:** one Mongo ObjectID leaked into a cube's `following` list as an object, not a
   string (`oid_to_hex()` turns it into the 24-character hex id).
 - `carddict` = Scryfall-derived card data per printing; `metadatadict` = CubeCobra's own stats per card
-  (ELO, picks, cube count, ...).
+  (ELO, picks, cube count, popularity in %, ...). 218 of its 37,474 ids aren't Scryfall oracle ids (any more).
 
 ### CubeCobra API (for "my cubes")
 - `https://cubecobra.com/cube/api/cubejson/<id or shortId>`: 100 requests/min per IP. Public and
@@ -51,16 +54,28 @@ otherwise. Every number has its date. Checked against the data or CubeCobra's so
   refreshed daily. Every object has a top-level `oracle_id`. `legalities.vintage` is one of legal,
   restricted, banned, not_legal. Its `released_at` belongs to the printing Scryfall chose, not the first
   printing: for "first printed", take the earliest `released_at` per oracle id in `default_cards`.
-- DuckDB reads the `.jsonl.gz` directly: `read_json(path, format = 'newline_delimited')`.
+- `default_cards`: every printing, 120,287 on 2026-12-12 (81 MB gzipped), 39,412 oracle ids. 92 printings
+  (layout `reversible_card`) have their oracle id on the faces only. 9,169 are digital-only (`digital`).
+  Prices are strings (`"1.31"`), per finish: `usd`, `usd_foil`, `usd_etched`, `eur`, `tix`.
+- `legalities`: 23 formats on 2026-12-12, incl. new ones (`competitivebrawl`, `tlr`). `scripts/cards.R`
+  reads it as a map, so new formats become `legal_` columns on their own.
+- **Fields on the faces only:** transform, modal_dfc, double_faced_token, art_series have no top-level
+  `mana_cost`, `oracle_text` or `colors`; split, adventure, flip and prepare have a top-level cost and colours
+  but text only on the faces. Battles keep `defense` on the front face.
+- DuckDB reads the `.jsonl.gz` directly: `read_json(path, format = 'newline_delimited')`. With `columns =
+  {...}` (a partial schema) it skips inference (oracle_cards: 0.6 s instead of 7 s), and a key that's
+  missing comes back NULL instead of an error.
 
 
 ## <a name="s2"></a>2. Our outputs
 
 Artifact `cubecobra-parquet` (90 days), from the 2026-12-10 run on the 2026-11-10 export: 223 MB zipped.
+With `cards` (PR #14, local run 2026-12-12): 8 tables, 257 MB, 232 MB zipped.
 
 | table | rows | size | key column | from |
 |---|--:|--:|---|---|
-| `cubes` | 234,998 | 167 MB | `key` (cube id) | `export/cubes.json` |
+| `cards` (PR #14) | 39,412 | 8.7 MB | `oid2` (+ `oracle_id`) | Scryfall + the tables below, `scripts/cards.R` |
+| `cubes` | 234,998 | 167 MB | `id` (cube id) | `export/cubes.json` |
 | `carddict` | 115,308 | 45 MB | `id` (Scryfall printing id) | `cards/carddict.json` |
 | `metadatadict` | 37,474 | 30 MB | `id` (really: oracle id) | `cards/metadatadict.json` |
 | `oracle_to_id` | 37,474 | 5.3 MB | `oracle_id` | `cards/oracleToId.json` |
@@ -75,7 +90,10 @@ Types: R writes `string` (not `large_string`) and keeps integers as int32 where 
 ## <a name="s3"></a>3. Coverage
 
 Vintage legal + restricted cards on Scryfall (2026-12-10) vs CubeCobra's data
-(`.claude/scripts/coverage.R`):
+(`.claude/scripts/coverage.R`). From PR #14 on, `scripts/status.R` works this out on every run (from
+`cards`) and writes it into the README. Counted from Scryfall's side there (2026-12-12): 39,288 of the
+39,412 cards are in the export's card list, 37,256 have CubeCobra card info; the 1,586 vintage cards without
+card info were first printed 2026-06-19 to 2026-11-30.
 
 | | cards |
 |---|--:|
