@@ -1,21 +1,27 @@
-name: CubeCobra export -> Parquet
+name: CubeCobra + Scryfall -> Parquet
 
 on:
   workflow_dispatch: {}
-  # Also checks every change to the converter, the tests or the R dependencies.
+  # Monthly, 2nd of the month. CubeCobra's export changes every 3-4 months, Scryfall daily; monthly
+  # keeps an artifact around (they expire after 90 days), and the status commit counts as activity,
+  # so GitHub doesn't switch the schedule off (it does after 60 quiet days in a public repo).
+  schedule:
+    - cron: "37 9 2 * *"
+  # Also checks every change to the scripts, the tests, the card ids or the R dependencies.
   pull_request:
     paths:
       - scripts/**
       - tests/**
+      - ids/**
       - DESCRIPTION
       - .github/workflows/cubecobra-sync.yml
-  # Uncomment when you're happy with the manual runs:
-  # schedule:
-  #   - cron: "0 6 1 */3 *"   # 06:00 UTC, 1st of every 3rd month
 
-# Least privilege: the job only reads the repo, artifacts use their own token.
+# Least privilege: only the commit job below may write, and only on main.
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
   sync-and-convert:
@@ -33,7 +39,7 @@ jobs:
         shell: Rscript {0}
         run: testthat::test_dir("tests/testthat", stop_on_failure = TRUE)
 
-      - name: Download raw JSON (public bucket, no AWS CLI needed)
+      - name: Download raw data (CubeCobra's public bucket, Scryfall's bulk files)
         run: scripts/download_raw.sh
 
       - name: Sanity-check the two indexToOracle maps are actually identical
@@ -47,6 +53,14 @@ jobs:
       - name: Convert JSON -> Parquet
         run: Rscript scripts/convert_to_parquet.R
 
+      - name: Card table (Scryfall + CubeCobra)
+        run: Rscript scripts/cards.R
+
+      - name: Status table (README + this run's summary)
+        run: |
+          Rscript scripts/status.R > status.md
+          { echo "## Status"; cat status.md; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Report output sizes
         run: |
           echo "---- processed (parquet) file sizes ----"
@@ -58,3 +72,38 @@ jobs:
           path: processed/
           if-no-files-found: error
           retention-days: 90
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: readme-status
+          path: |
+            README.md
+            ids/oid2.csv
+          if-no-files-found: error
+          retention-days: 7
+
+  # The README status and new card ids go back to main, from scheduled and manual runs of main only
+  commit-status:
+    needs: sync-and-convert
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: readme-status
+
+      - name: Commit and push, if anything changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md ids/oid2.csv
+          if git diff --cached --quiet; then
+            echo "Nothing changed"
+          else
+            git commit -m "Status + card ids from run ${GITHUB_RUN_ID}"
+            git push origin HEAD:main
+          fi

@@ -1,31 +1,49 @@
 # cubecobra-tinkering
 
-MTG data for cube tinkering. It takes CubeCobra's public data dump (every public cube, plus CubeCobra's
-card stats) and turns it into tidy Parquet tables, ready for questions like "which cards are in the most
-cubes?" or "how much do two cubes overlap?".
+MTG data for cube tinkering: every card (from Scryfall) in one table, with how popular it is in cubes
+(from CubeCobra's public data dump: every public cube, plus CubeCobra's card stats). All of it as tidy
+Parquet tables, ready for questions like "which cards are in the most cubes?" or "how much do two cubes
+overlap?".
 
 ## Status
 
-[![CubeCobra export -> Parquet](https://github.com/colin-ww/cubecobra-tinkering/actions/workflows/cubecobra-sync.yml/badge.svg)](https://github.com/colin-ww/cubecobra-tinkering/actions/workflows/cubecobra-sync.yml)
+[![CubeCobra + Scryfall -> Parquet](https://github.com/colin-ww/cubecobra-tinkering/actions/workflows/cubecobra-sync.yml/badge.svg)](https://github.com/colin-ww/cubecobra-tinkering/actions/workflows/cubecobra-sync.yml)
 
-| | as of 2026-12-10 |
+<!-- status:start: each run rewrites this table (scripts/status.R), so edits here get overwritten -->
+| | as of 2026-12-13 |
 |---|---|
-| Last run | 2026-12-10, green ([run](https://github.com/colin-ww/cubecobra-tinkering/actions/runs/48663153128)). Runs by hand for now, no schedule yet |
-| CubeCobra data | cube export of 2026-11-10; card info of 2026-05-20 (not updated since) |
-| Cubes | 234,998 public cubes |
-| Cards | 39,290 known to the cube export (just ids, so cubes can list them); 37,474 with CubeCobra card info (name, type, prices, stats; 115,308 printings) |
-| All vintage legal + restricted cards? | Scryfall lists 32,504 today. **32,495** are known to the cube export: the 9 missing are Secret Lair cards from 2026-11-30, after the export. Only 30,918 have CubeCobra card info: the other 1,586 all came out after 2026-05-20 (2026-06-26 to Jan 2027 previews; 1 restricted: The Fantasticar). Scryfall has info for all of them |
-
-Filled in by hand for now. The plan is for each run to update this table itself.
+| Last good run | 2026-12-13 (a local run). Runs monthly and by hand; the badge above shows the latest run |
+| Data | CubeCobra: cube export of 2026-11-10, card info of 2026-05-20. Scryfall: 2026-12-12 |
+| Cubes | 234,998 public cubes, 219,540 of them not empty. `pop` counts the 20,714 with 150–1,000 cards and ≥ 1 follower |
+| Cards | 39,412, every card on Scryfall (one row each in `cards`). 39,288 known to the cube export, 37,256 with CubeCobra card info |
+| All vintage legal + restricted cards? | **Yes, all 32,504 are in `cards`** (32,452 legal + 52 restricted). Known to the cube export: 32,495 (missing 9, released 2026-11-30, all after the export). With CubeCobra card info: 30,918 (missing 1,586, released 2026-06-19 to 2026-11-30, all after the card info) |
+| … printed up to the end of 2025 (last full year) | 30,028. Known to the cube export: 30,028 (none missing). With CubeCobra card info: 30,028 (none missing) |
+| … restricted only | 52. Known to the cube export: 52 (none missing). With CubeCobra card info: 51 (missing 1: The Fantasticar, released 2026-06-26, after the card info) |
+<!-- status:end -->
 
 ## What you get
 
-Each run makes 7 Parquet tables, about 220 MB zipped. They are kept 90 days as a download on the run's
+Each run makes 8 Parquet tables, about 230 MB zipped. They are kept 90 days as a download on the run's
 page (Actions → latest run → Artifacts → `cubecobra-parquet`).
+
+**`cards`** is the one to start with: one row per card, every card on Scryfall (39,412 on 2026-12-12).
+
+| columns | what |
+|---|---|
+| `oid2` | my short card id: 1, 2, 3, ..., oldest cards first. A card keeps its number from run to run ([`ids/oid2.csv`](ids/oid2.csv)) |
+| `name`, `type_line`, `mana_cost`, `mana_value`, `colors`, `color_identity`, `oracle_text`, `power`, `toughness`, ... | the card. Double-faced cards: the front face's stats and colours, both faces' cost and text |
+| `first_printed`, `first_set`, `rarity_first`, `rarity_min`, `n_printings` | from all its printings. `rarity_min` common or uncommon = peasant |
+| `usd_min`, `tix_min` | its cheapest copy: USD (any finish), MTGO tix |
+| `legal_vintage`, `legal_legacy`, `legal_pauper`, ... (every format) | legal / restricted / banned / not_legal |
+| `pop`, `n_cubes` | share and number of the core cubes (150–1,000 cards, ≥ 1 follower) that play the card. `pop_all`, `n_cubes_all`: all public cubes. Empty = the cube export can't list the card yet |
+| `cc_elo`, `cc_picks`, `cc_cube_count` | CubeCobra's own stats (they lag: see the card info date above) |
+| `reserved`, `game_changer`, `edhrec_rank`, `oracle_id`, `scryfall_uri`, ... | and the rest |
+
+The other 7 are CubeCobra's files, as they come:
 
 | table | rows | one row per |
 |---|--:|---|
-| `cubes` | 234,998 | public cube: name, owner, followers, tags, dates, card list (mainboard) |
+| `cubes` | 234,998 | public cube: name, owner, followers, card list (mainboard), ... |
 | `carddict` | 115,308 | printing: name, set, type, colours, mana value, prices, ... |
 | `metadatadict` | 37,474 | card: CubeCobra stats (ELO, picks, cube count, ...) |
 | `oracle_to_id` | 37,474 | card: its printings |
@@ -34,20 +52,22 @@ page (Actions → latest run → Artifacts → `cubecobra-parquet`).
 
 ## Sources
 
+- **Scryfall** bulk data, refreshed daily: `oracle_cards` (every card: text, types, legality, ranks) and
+  `default_cards` (every printing: dates, rarities, prices). The base of `cards`.
 - **CubeCobra** public export (the `cubecobra-public` S3 bucket, free, no login). `cubes.json` holds all
   public cubes, mainboard only (no maybeboard, no private cubes). `cards/*` holds CubeCobra's card data
   and stats. The export is rebuilt every 3–4 months (2026-07-20, then 2026-11-10); the card files last
   changed 2026-05-20.
-- **Scryfall** bulk data (every card, legality, rarity, prices; refreshed daily). Used for the vintage
-  check above; next step: merge it in as one card table.
 - Maybe later: CubeCobra's API (my own cubes, with maybeboard) and decklist data (e.g. Legacy meta %).
 
 ## How it works, briefly
 
-A GitHub Actions workflow, run by hand for now: it downloads about 780 MB of JSON with curl, converts it
-in R and uploads the Parquet. 2–3 minutes; no data is stored in the repo.
+A GitHub Actions workflow, monthly (2nd of the month) and by hand: it downloads about 890 MB with curl
+(CubeCobra's JSON, Scryfall's gzipped files), converts it in R, uploads the Parquet and updates the status
+above. About 4 minutes. No data is kept in the repo, except the card ids (`ids/oid2.csv`, 1.7 MB).
 
-Tools: R with arrow (Parquet), RcppSimdJson (fast JSON), dplyr, purrr, vctrs and testthat; curl.
+Tools: R with arrow (Parquet), DuckDB (reads Scryfall's files), RcppSimdJson (fast JSON), dplyr, tidyr,
+purrr, vctrs, readr and testthat; curl and jq.
 How to run it, test it and work on it: [`.claude/CLAUDE.md`](https://github.com/colin-ww/cubecobra-tinkering/blob/0-claude/.claude/CLAUDE.md)
 on branch `0-claude`.
 

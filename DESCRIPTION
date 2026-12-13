@@ -1,14 +1,19 @@
 Package: cubecobra.tinkering
 Title: CubeCobra Tinkering
 Version: 0.0.0.9000
-Description: Scripts that convert CubeCobra's public JSON export to Parquet. Not a package;
-    this file only declares the R dependencies (setup-r-dependencies and pak read it).
+Description: Scripts that turn CubeCobra's public JSON export and Scryfall's bulk card data into
+    Parquet. Not a package; this file only declares the R dependencies (setup-r-dependencies and pak
+    read it).
 Imports:
     arrow,
+    DBI,
     dplyr,
+    duckdb,
     purrr,
     RcppSimdJson,
+    readr,
     tibble,
+    tidyr,
     vctrs
 Suggests:
     testthat (>= 3.0.0),
