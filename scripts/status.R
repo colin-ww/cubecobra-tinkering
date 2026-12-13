@@ -48,6 +48,9 @@ gap <- function(missing, cutoff, source) {
 status_table <- function(cards, totals, dates, run) {
   vintage <- filter(cards, legal_vintage %in% c("legal", "restricted"))
   restricted <- filter(vintage, legal_vintage == "restricted")
+  # "Last full year": flips to the new year in January, so the row keeps asking the question that matters
+  last_year <- as.integer(format(dates$today, "%Y")) - 1L
+  to_last_year <- filter(vintage, first_printed <= as.Date(paste0(last_year, "-12-31")))
   in_both <- \(x) sprintf(
     "Known to the cube export: %s (%s). With CubeCobra card info: %s (%s)",
     fmt(sum(x$in_cc_export)), gap(filter(x, !in_cc_export), dates$export, "export"),
@@ -74,6 +77,10 @@ status_table <- function(cards, totals, dates, run) {
     sprintf(
       "| All vintage legal + restricted cards? | **Yes, all %s are in `cards`** (%s legal + %s restricted). %s |",
       fmt(nrow(vintage)), fmt(nrow(vintage) - nrow(restricted)), fmt(nrow(restricted)), in_both(vintage)
+    ),
+    sprintf(
+      "| … printed up to the end of %s (last full year) | %s. %s |",
+      last_year, fmt(nrow(to_last_year)), in_both(to_last_year)
     ),
     sprintf("| … restricted only | %s. %s |", fmt(nrow(restricted)), in_both(restricted))
   )

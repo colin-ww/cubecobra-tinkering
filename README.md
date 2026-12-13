@@ -10,13 +10,14 @@ overlap?".
 [![CubeCobra + Scryfall -> Parquet](https://github.com/colin-ww/cubecobra-tinkering/actions/workflows/cubecobra-sync.yml/badge.svg)](https://github.com/colin-ww/cubecobra-tinkering/actions/workflows/cubecobra-sync.yml)
 
 <!-- status:start: each run rewrites this table (scripts/status.R), so edits here get overwritten -->
-| | as of 2026-12-12 |
+| | as of 2026-12-13 |
 |---|---|
-| Last good run | 2026-12-12 (a local run). Runs monthly and by hand; the badge above shows the latest run |
+| Last good run | 2026-12-13 (a local run). Runs monthly and by hand; the badge above shows the latest run |
 | Data | CubeCobra: cube export of 2026-11-10, card info of 2026-05-20. Scryfall: 2026-12-12 |
 | Cubes | 234,998 public cubes, 219,540 of them not empty. `pop` counts the 20,714 with 150–1,000 cards and ≥ 1 follower |
 | Cards | 39,412, every card on Scryfall (one row each in `cards`). 39,288 known to the cube export, 37,256 with CubeCobra card info |
 | All vintage legal + restricted cards? | **Yes, all 32,504 are in `cards`** (32,452 legal + 52 restricted). Known to the cube export: 32,495 (missing 9, released 2026-11-30, all after the export). With CubeCobra card info: 30,918 (missing 1,586, released 2026-06-19 to 2026-11-30, all after the card info) |
+| … printed up to the end of 2025 (last full year) | 30,028. Known to the cube export: 30,028 (none missing). With CubeCobra card info: 30,028 (none missing) |
 | … restricted only | 52. Known to the cube export: 52 (none missing). With CubeCobra card info: 51 (missing 1: The Fantasticar, released 2026-06-26, after the card info) |
 <!-- status:end -->
 

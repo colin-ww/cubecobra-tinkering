@@ -42,6 +42,22 @@ test_that("status_table: the rows the README shows", {
   expect_match(table, "**Yes, all 4 are in `cards`** (3 legal + 1 restricted)", fixed = TRUE, all = FALSE)
   expect_match(table, "Known to the cube export: 2 (missing 2: New, Gap,", fixed = TRUE, all = FALSE)
   expect_match(table, "| … restricted only | 1. Known to the cube export: 1 (none missing)", fixed = TRUE, all = FALSE)
+  # last full year before 2026-12-12 = 2025: Bolt, Lotus and Gap count, New (2026) doesn't
+  expect_match(
+    table,
+    "| … printed up to the end of 2025 (last full year) | 3. Known to the cube export: 2 (missing 1: Gap, released 2020-01-01; 1 before the export: Gap)",
+    fixed = TRUE, all = FALSE
+  )
+})
+
+test_that("status_table: the last full year moves on in January", {
+  table <- env$status_table(
+    cards,
+    totals = list(n_public = 10, n_all = 8, n_core = 2),
+    dates = list(export = export, card_info = as.Date("2026-05-20"), scryfall = as.Date("2027-01-02"), today = as.Date("2027-01-02")),
+    run = "x"
+  )
+  expect_match(table, "| … printed up to the end of 2026 (last full year) | 4. ", fixed = TRUE, all = FALSE)
 })
 
 test_that("splice: swaps only the lines between the markers; stops without them", {
