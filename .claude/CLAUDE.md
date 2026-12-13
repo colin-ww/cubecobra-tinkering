@@ -4,6 +4,7 @@ Notes for Claude/LLMs (and humans) working on this repo.
 - **Goals, status, plan, to-do: [`.claude/STATUS.md`](STATUS.md).** Read it first (⭐); keep it current.
 - **How the data works** (CubeCobra export, API, Scryfall, ids, gotchas): [`.claude/data-overview.md`](data-overview.md). Look things up there before re-deriving them; fix it when the data says otherwise.
 - Detailed ideas (packages, formats, sketches, links, R gotchas): [`.claude/ideas.md`](ideas.md).
+- Studies: which cubes `pop` counts → [`core-cubes.md`](core-cubes.md); non-vintage cards the user likes + top 100 → [`non-vintage.md`](non-vintage.md).
 
 **Branch `0-claude`** = `main` + Claude-only files in `.claude/` (same setup as `colin-ww/sc-nts-sample`).
 - `.claude/CLAUDE.md` is loaded at session start like a root `CLAUDE.md`, but only on this branch: start sessions on `0-claude`
@@ -28,7 +29,7 @@ Notes for Claude/LLMs (and humans) working on this repo.
 - `.github/workflows/cubecobra-sync.yml`: tests → download → MATCH/MISMATCH check → convert → artifact `cubecobra-parquet` (90 days). Runs by hand and on PRs that touch `scripts/`, `tests/`, `DESCRIPTION` or itself. `blank.yml` = GitHub's "CI" starter; `dependabot.yml` = github-actions only
 - `DESCRIPTION`: R dependencies for pak / `setup-r-dependencies` (not a package)
 - `docs/chats/`: the user's chats this repo grew out of (copied, thinking + memory blocks removed; PR #13)
-- **`.claude/`** (this branch): `STATUS.md` (living, Claude-owned), `data-overview.md` (reference), `ideas.md`, `scripts/` (Claude's helpers: `coverage.R` = vintage coverage vs Scryfall, the numbers in the README status)
+- **`.claude/`** (this branch): `STATUS.md` (living, Claude-owned), `data-overview.md` (reference), `ideas.md`, `core-cubes.md`, `non-vintage.md` (studies), `scripts/` (Claude's helpers: `coverage.R` = vintage coverage vs Scryfall, the numbers in the README status; `core_defs.sql`, `movers.sql` = DuckDB, run from a checkout with `processed/`; `non_vintage.R`)
 - history: the Python converter and the parallel parity workflow, until Dec 10: `git show 3793e71:<path>`
 
 
